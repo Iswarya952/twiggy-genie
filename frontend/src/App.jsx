@@ -1,10 +1,10 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import axios from 'axios'
 import {
   Send, ShoppingBag, Sparkles, Leaf,
   Clock, Utensils, User, Settings,
-  ArrowLeft, Package
+  Package
 } from 'lucide-react'
 import './App.css'
 
@@ -12,7 +12,10 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 function App() {
   const [message, setMessage] = useState('')
-  const [token, setToken] = useState('')
+  const [token, setToken] = useState(
+    () => localStorage.getItem('twiggy_token') || ''
+  )
+
   const [loading, setLoading] = useState(false)
   const [profileLoading, setProfileLoading] = useState(false)
   const [orderLoading, setOrderLoading] = useState(false)
@@ -47,6 +50,7 @@ function App() {
     setMessages(prev => [...prev, { role, text }])
   }
 
+  // Load cart from backend
   const fetchCart = async (authToken) => {
     try {
       const response = await axios.get(`${API_URL}/api/cart`, {
@@ -61,6 +65,30 @@ function App() {
     }
   }
 
+  // Load previous orders from backend
+  const fetchOrders = async (authToken) => {
+    try {
+      const response = await axios.get(`${API_URL}/api/orders`, {
+        headers: {
+          Authorization: `Bearer ${authToken}`
+        }
+      })
+
+      setOrders(response.data.orders || [])
+    } catch (error) {
+      console.error('Orders loading failed:', error)
+    }
+  }
+
+  // Restore cart and orders when app starts or token changes
+  useEffect(() => {
+    if (token) {
+      fetchCart(token)
+      fetchOrders(token)
+    }
+  }, [token])
+
+  // Create user profile
   const createProfile = async () => {
     if (!profile.budget || Number(profile.budget) <= 0) {
       alert('Please enter a valid budget.')
@@ -81,16 +109,18 @@ function App() {
       })
 
       const newToken = response.data.token
-      setToken(newToken)
 
-      await fetchCart(newToken)
+      localStorage.setItem('twiggy_token', newToken)
+      setToken(newToken)
 
       addMessage(
         'assistant',
         `Your profile is ready! 🌿 City: ${profile.city}, Diet: ${profile.diet}, Budget: ₹${profile.budget}. What would you like to eat?`
       )
+
     } catch (error) {
       console.error(error)
+
       alert(
         error.response?.data?.detail ||
         'Could not create profile. Check if backend is running.'
@@ -100,6 +130,7 @@ function App() {
     }
   }
 
+  // Send message to AI agent
   const sendMessage = async () => {
     if (!message.trim() || loading) return
 
@@ -125,7 +156,10 @@ function App() {
       })
 
       addMessage('assistant', response.data.answer)
+
       await fetchCart(token)
+      await fetchOrders(token)
+
     } catch (error) {
       console.error(error)
 
@@ -139,6 +173,7 @@ function App() {
     }
   }
 
+  // Preview order
   const handlePreviewOrder = async () => {
     if (!token || cart.items.length === 0 || orderLoading) return
 
@@ -161,6 +196,7 @@ function App() {
         'assistant',
         `Order preview ready! Restaurant: ${response.data.restaurant}. Total: ₹${response.data.total}. Please review your cart and confirm before placing the order.`
       )
+
     } catch (error) {
       alert(
         error.response?.data?.detail ||
@@ -171,6 +207,7 @@ function App() {
     }
   }
 
+  // Place order after explicit confirmation
   const handlePlaceOrder = async () => {
     if (!preview || !token || orderLoading) return
 
@@ -196,25 +233,16 @@ function App() {
         }
       )
 
-      // Save placed order in current frontend session
-      setOrders(prev => [
-        {
-          order_id: response.data.order_id,
-          status: response.data.status,
-          total: response.data.total,
-          restaurant: preview.restaurant,
-          items: cart.items.map(item => ({ ...item }))
-        },
-        ...prev
-      ])
-
       addMessage(
         'assistant',
         `🎉 Your order #${response.data.order_id} has been placed successfully! Status: ${response.data.status}. Total: ₹${response.data.total}.`
       )
 
       setPreview(null)
+
+      // Refresh cart and order history from backend
       await fetchCart(token)
+      await fetchOrders(token)
 
     } catch (error) {
       alert(
@@ -228,6 +256,7 @@ function App() {
     }
   }
 
+  // Start a new chat
   const newChat = () => {
     setMessages([
       {
@@ -240,8 +269,17 @@ function App() {
     setActivePage('chat')
   }
 
-  const openPage = (page) => {
+  // Navigate between pages
+  const openPage = async (page) => {
     setActivePage(page)
+
+    if (page === 'orders' && token) {
+      await fetchOrders(token)
+    }
+
+    if (page === 'chat' && token) {
+      await fetchCart(token)
+    }
   }
 
   return (
@@ -535,19 +573,26 @@ function App() {
               </p>
             </div>
 
-            {orders.length === 0 ? (
+            {!token ? (
+
+              <div className="empty-cart">
+                <ShoppingBag size={35} />
+                <h4>Create your profile first</h4>
+                <button onClick={() => openPage('chat')}>
+                  Go to AI Chat
+                </button>
+              </div>
+
+            ) : orders.length === 0 ? (
 
               <div className="empty-cart">
                 <ShoppingBag size={35} />
                 <h4>No orders found</h4>
                 <p>
-                  Orders placed during this page session
-                  will appear here.
+                  Your placed orders will appear here.
                 </p>
 
-                <button
-                  onClick={() => openPage('chat')}
-                >
+                <button onClick={() => openPage('chat')}>
                   Start Ordering
                 </button>
               </div>
@@ -571,7 +616,7 @@ function App() {
                       Restaurant: <strong>{order.restaurant}</strong>
                     </p>
 
-                    {order.items.map((item, index) => (
+                    {(order.items || []).map((item, index) => (
                       <p key={item.dish_id || index}>
                         {item.name} × {item.quantity}
                       </p>

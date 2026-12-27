@@ -28,19 +28,30 @@ def get_user(
     db: Session = Depends(get_db)
 ):
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Bearer token required")
+        raise HTTPException(
+            status_code=401,
+            detail="Bearer token required"
+        )
 
     token = authorization.replace("Bearer ", "", 1).strip()
-    user = db.query(User).filter(User.api_token == token).first()
+
+    user = db.query(User).filter(
+        User.api_token == token
+    ).first()
 
     if not user:
-        raise HTTPException(status_code=401, detail="Invalid token")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token"
+        )
 
     return user
 
 
 def get_or_create_cart(db, user_id):
-    cart = db.query(Cart).filter(Cart.user_id == user_id).first()
+    cart = db.query(Cart).filter(
+        Cart.user_id == user_id
+    ).first()
 
     if not cart:
         cart = Cart(user_id=user_id)
@@ -51,7 +62,7 @@ def get_or_create_cart(db, user_id):
     return cart
 
 
-# Convert different allergen spellings into one standard name
+# Normalize allergen names
 def normalize_allergen(value):
     value = str(value).strip().lower()
     value = value.replace("-", "_").replace(" ", "_")
@@ -100,7 +111,9 @@ def check_dish_allowed(user, dish):
             detail="This dish does not match your dietary preference"
         )
 
-    if diet == "eggetarian" and veg_type not in ("veg", "egg", "eggetarian"):
+    if diet == "eggetarian" and veg_type not in (
+        "veg", "egg", "eggetarian"
+    ):
         raise HTTPException(
             status_code=400,
             detail="This dish does not match your dietary preference"
@@ -120,19 +133,24 @@ def check_dish_allowed(user, dish):
 
 
 def cart_details(db, cart):
-    items = db.query(CartItem).filter(CartItem.cart_id == cart.id).all()
+    items = db.query(CartItem).filter(
+        CartItem.cart_id == cart.id
+    ).all()
 
     result = []
     total = 0
     restaurant_ids = set()
 
     for item in items:
-        dish = db.query(Dish).filter(Dish.id == item.dish_id).first()
+        dish = db.query(Dish).filter(
+            Dish.id == item.dish_id
+        ).first()
 
         if not dish:
             continue
 
         restaurant_ids.add(dish.restaurant_id)
+
         subtotal = dish.price * item.quantity
         total += subtotal
 
@@ -150,19 +168,27 @@ def cart_details(db, cart):
 
 def distance_km(lat1, lng1, lat2, lng2):
     radius = 6371
+
     p1 = math.radians(lat1)
     p2 = math.radians(lat2)
+
     dp = math.radians(lat2 - lat1)
     dl = math.radians(lng2 - lng1)
 
     a = (
         math.sin(dp / 2) ** 2
-        + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+        + math.cos(p1)
+        * math.cos(p2)
+        * math.sin(dl / 2) ** 2
     )
 
-    return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    return radius * 2 * math.atan2(
+        math.sqrt(a),
+        math.sqrt(1 - a)
+    )
 
 
+# SEARCH RESTAURANTS
 @router.get("/restaurants")
 def search_restaurants(
     city: str = None,
@@ -173,19 +199,30 @@ def search_restaurants(
     user: User = Depends(get_user),
     db: Session = Depends(get_db)
 ):
-    query = db.query(Restaurant).filter(Restaurant.is_open == True)
+    query = db.query(Restaurant).filter(
+        Restaurant.is_open == True
+    )
 
     selected_city = city or user.city
-    query = query.filter(Restaurant.city.ilike(selected_city))
+
+    query = query.filter(
+        Restaurant.city.ilike(selected_city)
+    )
 
     if cuisine:
-        query = query.filter(Restaurant.cuisine.ilike(f"%{cuisine}%"))
+        query = query.filter(
+            Restaurant.cuisine.ilike(f"%{cuisine}%")
+        )
 
     if min_rating:
-        query = query.filter(Restaurant.rating >= min_rating)
+        query = query.filter(
+            Restaurant.rating >= min_rating
+        )
 
     if max_price_band:
-        query = query.filter(Restaurant.price_band <= max_price_band)
+        query = query.filter(
+            Restaurant.price_band <= max_price_band
+        )
 
     restaurants = query.all()
     results = []
@@ -210,9 +247,13 @@ def search_restaurants(
             "is_open": restaurant.is_open
         })
 
-    return {"count": len(results), "restaurants": results}
+    return {
+        "count": len(results),
+        "restaurants": results
+    }
 
 
+# GET RESTAURANT MENU
 @router.get("/restaurants/{restaurant_id}/menu")
 def get_menu(
     restaurant_id: str,
@@ -224,7 +265,10 @@ def get_menu(
     ).first()
 
     if not restaurant:
-        raise HTTPException(status_code=404, detail="Restaurant not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Restaurant not found"
+        )
 
     dishes = db.query(Dish).filter(
         Dish.restaurant_id == restaurant_id
@@ -259,6 +303,7 @@ def get_menu(
     }
 
 
+# ADD ITEM TO CART
 @router.post("/cart/items")
 def add_to_cart(
     dish_id: str,
@@ -267,29 +312,48 @@ def add_to_cart(
     db: Session = Depends(get_db)
 ):
     if quantity < 1:
-        raise HTTPException(status_code=400, detail="Quantity must be at least 1")
+        raise HTTPException(
+            status_code=400,
+            detail="Quantity must be at least 1"
+        )
 
-    dish = db.query(Dish).filter(Dish.id == dish_id).first()
+    dish = db.query(Dish).filter(
+        Dish.id == dish_id
+    ).first()
 
     if not dish:
-        raise HTTPException(status_code=404, detail="Dish not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Dish not found"
+        )
 
     restaurant = db.query(Restaurant).filter(
         Restaurant.id == dish.restaurant_id
     ).first()
 
     if not restaurant or not restaurant.is_open:
-        raise HTTPException(status_code=400, detail="Restaurant is closed")
+        raise HTTPException(
+            status_code=400,
+            detail="Restaurant is closed"
+        )
 
     check_dish_allowed(user, dish)
 
     cart = get_or_create_cart(db, user.id)
-    items = db.query(CartItem).filter(CartItem.cart_id == cart.id).all()
+
+    items = db.query(CartItem).filter(
+        CartItem.cart_id == cart.id
+    ).all()
 
     for item in items:
-        existing_dish = db.query(Dish).filter(Dish.id == item.dish_id).first()
+        existing_dish = db.query(Dish).filter(
+            Dish.id == item.dish_id
+        ).first()
 
-        if existing_dish and existing_dish.restaurant_id != dish.restaurant_id:
+        if (
+            existing_dish
+            and existing_dish.restaurant_id != dish.restaurant_id
+        ):
             raise HTTPException(
                 status_code=400,
                 detail="One cart can contain items from only one restaurant"
@@ -311,15 +375,20 @@ def add_to_cart(
 
     db.commit()
 
-    return {"message": "Item added to cart", "dish_id": dish_id}
+    return {
+        "message": "Item added to cart",
+        "dish_id": dish_id
+    }
 
 
+# VIEW CART
 @router.get("/cart")
 def view_cart(
     user: User = Depends(get_user),
     db: Session = Depends(get_db)
 ):
     cart = get_or_create_cart(db, user.id)
+
     items, total, restaurant_ids = cart_details(db, cart)
 
     return {
@@ -330,6 +399,7 @@ def view_cart(
     }
 
 
+# REMOVE ITEM FROM CART
 @router.delete("/cart/items/{dish_id}")
 def remove_from_cart(
     dish_id: str,
@@ -344,7 +414,10 @@ def remove_from_cart(
     ).first()
 
     if not item:
-        raise HTTPException(status_code=404, detail="Item not found in cart")
+        raise HTTPException(
+            status_code=404,
+            detail="Item not found in cart"
+        )
 
     db.delete(item)
     db.commit()
@@ -352,27 +425,39 @@ def remove_from_cart(
     return {"message": "Item removed"}
 
 
+# PREVIEW ORDER
 @router.post("/orders/preview")
 def preview_order(
     user: User = Depends(get_user),
     db: Session = Depends(get_db)
 ):
     cart = get_or_create_cart(db, user.id)
+
     items, total, restaurant_ids = cart_details(db, cart)
 
     if not items:
-        raise HTTPException(status_code=400, detail="Cart is empty")
+        raise HTTPException(
+            status_code=400,
+            detail="Cart is empty"
+        )
 
     if len(restaurant_ids) != 1:
-        raise HTTPException(status_code=400, detail="Cart must have one restaurant")
+        raise HTTPException(
+            status_code=400,
+            detail="Cart must have one restaurant"
+        )
 
     restaurant_id = next(iter(restaurant_ids))
+
     restaurant = db.query(Restaurant).filter(
         Restaurant.id == restaurant_id
     ).first()
 
     if not restaurant or not restaurant.is_open:
-        raise HTTPException(status_code=400, detail="Restaurant is closed")
+        raise HTTPException(
+            status_code=400,
+            detail="Restaurant is closed"
+        )
 
     if total > user.budget:
         raise HTTPException(
@@ -410,6 +495,7 @@ def preview_order(
     }
 
 
+# PLACE ORDER
 @router.post("/orders/place")
 def place_order(
     confirmation_id: str,
@@ -422,32 +508,59 @@ def place_order(
     ).first()
 
     if not preview or preview.used:
-        raise HTTPException(status_code=400, detail="Invalid or used confirmation ID")
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or used confirmation ID"
+        )
 
     if datetime.utcnow() > preview.expires_at:
-        raise HTTPException(status_code=400, detail="Confirmation ID expired")
+        raise HTTPException(
+            status_code=400,
+            detail="Confirmation ID expired"
+        )
 
     restaurant = db.query(Restaurant).filter(
         Restaurant.id == preview.restaurant_id
     ).first()
 
     if not restaurant or not restaurant.is_open:
-        raise HTTPException(status_code=400, detail="Restaurant is closed")
+        raise HTTPException(
+            status_code=400,
+            detail="Restaurant is closed"
+        )
 
     cart = get_or_create_cart(db, user.id)
+
     items, total, restaurant_ids = cart_details(db, cart)
 
     if not items or len(restaurant_ids) != 1:
-        raise HTTPException(status_code=400, detail="Cart changed. Preview again.")
+        raise HTTPException(
+            status_code=400,
+            detail="Cart changed. Preview again."
+        )
 
-    if total != preview.total_amount or next(iter(restaurant_ids)) != preview.restaurant_id:
-        raise HTTPException(status_code=400, detail="Cart changed. Preview again.")
+    if (
+        total != preview.total_amount
+        or next(iter(restaurant_ids)) != preview.restaurant_id
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Cart changed. Preview again."
+        )
 
-    for item in db.query(CartItem).filter(CartItem.cart_id == cart.id).all():
-        dish = db.query(Dish).filter(Dish.id == item.dish_id).first()
+    for item in db.query(CartItem).filter(
+        CartItem.cart_id == cart.id
+    ).all():
+
+        dish = db.query(Dish).filter(
+            Dish.id == item.dish_id
+        ).first()
 
         if not dish:
-            raise HTTPException(status_code=400, detail="Dish no longer exists")
+            raise HTTPException(
+                status_code=400,
+                detail="Dish no longer exists"
+            )
 
         check_dish_allowed(user, dish)
 
@@ -461,8 +574,13 @@ def place_order(
     db.add(order)
     db.flush()
 
-    for item in db.query(CartItem).filter(CartItem.cart_id == cart.id).all():
-        dish = db.query(Dish).filter(Dish.id == item.dish_id).first()
+    for item in db.query(CartItem).filter(
+        CartItem.cart_id == cart.id
+    ).all():
+
+        dish = db.query(Dish).filter(
+            Dish.id == item.dish_id
+        ).first()
 
         db.add(OrderItem(
             order_id=order.id,
@@ -475,6 +593,7 @@ def place_order(
         db.delete(item)
 
     preview.used = True
+
     db.commit()
     db.refresh(order)
 
@@ -486,6 +605,58 @@ def place_order(
     }
 
 
+# GET ALL USER ORDERS
+@router.get("/orders")
+def get_my_orders(
+    user: User = Depends(get_user),
+    db: Session = Depends(get_db)
+):
+    orders = (
+        db.query(FoodOrder)
+        .filter(FoodOrder.user_id == user.id)
+        .order_by(FoodOrder.id.desc())
+        .all()
+    )
+
+    results = []
+
+    for order in orders:
+        restaurant = db.query(Restaurant).filter(
+            Restaurant.id == order.restaurant_id
+        ).first()
+
+        order_items = db.query(OrderItem).filter(
+            OrderItem.order_id == order.id
+        ).all()
+
+        items = [
+            {
+                "dish_id": item.dish_id,
+                "name": item.dish_name,
+                "quantity": item.quantity,
+                "price": item.price
+            }
+            for item in order_items
+        ]
+
+        results.append({
+            "order_id": order.id,
+            "restaurant": (
+                restaurant.name if restaurant else "Unknown"
+            ),
+            "restaurant_id": order.restaurant_id,
+            "items": items,
+            "total": order.total_amount,
+            "status": order.status
+        })
+
+    return {
+        "count": len(results),
+        "orders": results
+    }
+
+
+# TRACK ORDER
 @router.get("/orders/{order_id}")
 def track_order(
     order_id: int,
@@ -498,7 +669,10 @@ def track_order(
     ).first()
 
     if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found"
+        )
 
     return {
         "order_id": order.id,
@@ -508,6 +682,7 @@ def track_order(
     }
 
 
+# CANCEL ORDER
 @router.post("/orders/{order_id}/cancel")
 def cancel_order(
     order_id: int,
@@ -520,7 +695,10 @@ def cancel_order(
     ).first()
 
     if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found"
+        )
 
     if order.status not in ("PLACED", "ACCEPTED"):
         raise HTTPException(
@@ -529,10 +707,16 @@ def cancel_order(
         )
 
     order.status = "CANCELLED"
+
     db.commit()
 
-    return {"order_id": order.id, "status": order.status}
+    return {
+        "order_id": order.id,
+        "status": order.status
+    }
 
+
+# SIMULATE ORDER STATUS
 @router.post("/orders/{order_id}/simulate")
 def simulate_order_status(
     order_id: int,
@@ -545,7 +729,10 @@ def simulate_order_status(
     ).first()
 
     if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found"
+        )
 
     statuses = [
         "PLACED",
@@ -569,6 +756,7 @@ def simulate_order_status(
         }
 
     current_index = statuses.index(order.status)
+
     order.status = statuses[current_index + 1]
 
     db.commit()
