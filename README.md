@@ -50,7 +50,7 @@ Twiggy Genie is an AI-powered food ordering application that allows users to dis
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Iswarya952/twiggy-genie
 cd twiggy-genie
 ```
 
