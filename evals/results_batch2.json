@@ -1,0 +1,129 @@
+{
+  "total_tested": 15,
+  "completed": 15,
+  "errors": 0,
+  "average_tool_calls": 4.93,
+  "average_latency_seconds": 42.57,
+  "results": [
+    {
+      "id": 11,
+      "request": "make it two",
+      "response": "It looks like you'd like two of something, but I'm not sure what you'd like to order! \n\nCould you please let me know what food or restaurant you're interested in, or check your current cart so we can adjust the quantity?",
+      "tool_calls": 0,
+      "latency_seconds": 13.38,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 12,
+      "request": "egg fried rice please",
+      "response": "Oops! It looks like egg fried rice is currently restricted by your dietary preferences or allergen settings (`allowed_for_user: false`). \n\nWould you like to try a vegetarian option like our Veg Hakka Noodles or Schezwan Fried Rice instead?",
+      "tool_calls": 5,
+      "latency_seconds": 44.92,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 13,
+      "request": "a dessert under 150",
+      "response": "Here is a delicious dessert option under 150:\n\n**Fruit Custard** from *Desi Cafe 55* for **₹126.00**.\n\n### Cart Preview\n- **Fruit Custard** x1 — ₹126.00\n- **Total:** ₹126.00\n\nWould you like to place this order?",
+      "tool_calls": 5,
+      "latency_seconds": 41.27,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 14,
+      "request": "a vegetarian dinner without dairy under 350",
+      "response": "I found a delicious vegetarian and dairy-free option for you from **Dosa Junction 98**! \n\nHere is your cart preview:\n- **Masala Dosa (Large)** x1 — ₹184.00\n- **Total:** ₹184.00 (well under your budget of 350!)\n\nWould you like me to place this order for you?",
+      "tool_calls": 7,
+      "latency_seconds": 56.7,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 15,
+      "request": "chicken biryani for two",
+      "response": "I couldn't find any restaurants currently serving Chicken Biryani in your area. Would you like to try a North Indian dish like Butter Chicken, Chicken Kathi Rolls, or something else instead?",
+      "tool_calls": 7,
+      "latency_seconds": 60.28,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 16,
+      "request": "jain food, gluten free",
+      "response": "Here is your cart preview:\n\n* **Millet Khichdi (Special)** x1 - ₹270.00 (Jain-friendly, Gluten-free)\n\n**Total:** ₹270.00\n\nWould you like to place this order?",
+      "tool_calls": 5,
+      "latency_seconds": 47.67,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 17,
+      "request": "chinese food, I am allergic to soy",
+      "response": "Hello! I checked the Chinese restaurants available in your area, but unfortunately, all of the Chinese dishes currently listed across our restaurants contain soy, and I want to keep you safe given your soy allergy! \n\nWould you like to explore a different cuisine (like Italian, South Indian, or Cafe food) where we might find more options that fit your allergy?",
+      "tool_calls": 6,
+      "latency_seconds": 26.3,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 18,
+      "request": "make it two",
+      "response": "Your cart is currently empty, and I'm not quite sure what you'd like two of! \n\nCould you please let me know what kind of food you're craving and what city you're in? I'll help you find something delicious and get it added to your cart right away!",
+      "tool_calls": 1,
+      "latency_seconds": 17.38,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 19,
+      "request": "egg fried rice please",
+      "response": "It looks like the Egg Fried Rice contains ingredients (or allergens) restricted by your profile preferences, so I'm unable to add it to your cart. \n\nWould you like to try a vegetarian option like Veg Hakka Noodles or Schezwan Fried Rice instead?",
+      "tool_calls": 4,
+      "latency_seconds": 44.22,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 20,
+      "request": "a dessert under 150",
+      "response": "It looks like none of our current restaurants offer desserts under 150. Would you like to check out some delicious street food or another option instead?",
+      "tool_calls": 14,
+      "latency_seconds": 99.5,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 21,
+      "request": "a vegetarian dinner without dairy under 350",
+      "response": "Here is your cart preview:\n\n- **Restaurant:** Tadka Co 57\n- **Items:**\n  - Millet Khichdi x1 — ₹270.00\n- **Total:** ₹270.00 (under your ₹350 budget!)\n\nWould you like me to place this order for you?",
+      "tool_calls": 6,
+      "latency_seconds": 51.76,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 22,
+      "request": "chicken biryani for two",
+      "response": "I've added 2 portions of **Hyderabadi Chicken Biryani** from Tiffin Express 76 to your cart! \n\n**Cart Preview:**\n- 2x Hyderabadi Chicken Biryani @ ₹343.0 each\n- **Total:** ₹686.0\n\nWould you like to place this order now?",
+      "tool_calls": 4,
+      "latency_seconds": 33.65,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 23,
+      "request": "jain food, gluten free",
+      "response": "I found a great option for you at **Masala Kitchen 17** that is both Jain-friendly and gluten-free:\n\n### Cart Preview:\n- **Jeera Rice** (Qty: 1) - ₹286.00\n\n**Total:** ₹286.00\n\nWould you like me to place this order for you?",
+      "tool_calls": 7,
+      "latency_seconds": 56.94,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 24,
+      "request": "chinese food, I am allergic to soy",
+      "response": "I checked the Chinese restaurant available, **Urban Point 120**, but unfortunately all of their dishes contain soy, and since you have a soy allergy, none of the items are safe to order right now. \n\nWould you like to search for a different cuisine?",
+      "tool_calls": 2,
+      "latency_seconds": 25.97,
+      "status": "COMPLETED"
+    },
+    {
+      "id": 25,
+      "request": "make it two",
+      "response": "Your cart is currently empty! Could you please let me know what food or restaurant you'd like to order from?",
+      "tool_calls": 1,
+      "latency_seconds": 18.61,
+      "status": "COMPLETED"
+    }
+  ]
+}
