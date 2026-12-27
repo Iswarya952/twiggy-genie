@@ -3,17 +3,22 @@ import { useState } from 'react'
 import axios from 'axios'
 import {
   Send, ShoppingBag, Sparkles, Leaf,
-  Clock, Utensils, User, Settings
+  Clock, Utensils, User, Settings,
+  ArrowLeft, Package
 } from 'lucide-react'
 import './App.css'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+
 function App() {
   const [message, setMessage] = useState('')
   const [token, setToken] = useState('')
   const [loading, setLoading] = useState(false)
   const [profileLoading, setProfileLoading] = useState(false)
   const [orderLoading, setOrderLoading] = useState(false)
+
+  const [activePage, setActivePage] = useState('chat')
+  const [orders, setOrders] = useState([])
 
   const [cart, setCart] = useState({
     items: [],
@@ -23,6 +28,7 @@ function App() {
   })
 
   const [preview, setPreview] = useState(null)
+
   const [profile, setProfile] = useState({
     city: 'Hyderabad',
     diet: 'veg',
@@ -48,6 +54,7 @@ function App() {
           Authorization: `Bearer ${authToken}`
         }
       })
+
       setCart(response.data)
     } catch (error) {
       console.error('Cart loading failed:', error)
@@ -84,7 +91,10 @@ function App() {
       )
     } catch (error) {
       console.error(error)
-      alert(error.response?.data?.detail || 'Could not create profile. Check if backend is running.')
+      alert(
+        error.response?.data?.detail ||
+        'Could not create profile. Check if backend is running.'
+      )
     } finally {
       setProfileLoading(false)
     }
@@ -99,7 +109,12 @@ function App() {
     }
 
     const userMessage = message
-    setMessages(prev => [...prev, { role: 'user', text: userMessage }])
+
+    setMessages(prev => [
+      ...prev,
+      { role: 'user', text: userMessage }
+    ])
+
     setMessage('')
     setLoading(true)
 
@@ -113,6 +128,7 @@ function App() {
       await fetchCart(token)
     } catch (error) {
       console.error(error)
+
       addMessage(
         'assistant',
         error.response?.data?.detail ||
@@ -146,7 +162,10 @@ function App() {
         `Order preview ready! Restaurant: ${response.data.restaurant}. Total: ₹${response.data.total}. Please review your cart and confirm before placing the order.`
       )
     } catch (error) {
-      alert(error.response?.data?.detail || 'Could not preview order.')
+      alert(
+        error.response?.data?.detail ||
+        'Could not preview order.'
+      )
     } finally {
       setOrderLoading(false)
     }
@@ -177,6 +196,18 @@ function App() {
         }
       )
 
+      // Save placed order in current frontend session
+      setOrders(prev => [
+        {
+          order_id: response.data.order_id,
+          status: response.data.status,
+          total: response.data.total,
+          restaurant: preview.restaurant,
+          items: cart.items.map(item => ({ ...item }))
+        },
+        ...prev
+      ])
+
       addMessage(
         'assistant',
         `🎉 Your order #${response.data.order_id} has been placed successfully! Status: ${response.data.status}. Total: ₹${response.data.total}.`
@@ -184,8 +215,13 @@ function App() {
 
       setPreview(null)
       await fetchCart(token)
+
     } catch (error) {
-      alert(error.response?.data?.detail || 'Could not place order. Please preview again.')
+      alert(
+        error.response?.data?.detail ||
+        'Could not place order. Please preview again.'
+      )
+
       setPreview(null)
     } finally {
       setOrderLoading(false)
@@ -199,202 +235,437 @@ function App() {
         text: "Hello! What would you like to order today? 🌿"
       }
     ])
+
     setPreview(null)
+    setActivePage('chat')
+  }
+
+  const openPage = (page) => {
+    setActivePage(page)
   }
 
   return (
     <div className="app">
 
+      {/* Sidebar */}
       <aside className="sidebar">
+
         <div className="brand">
           <span className="brand-icon">🌿</span>
           <h2>Twiggy Genie</h2>
         </div>
 
-        <button className="new-chat" onClick={newChat}>
+        <button
+          className="new-chat"
+          onClick={newChat}
+        >
           + New Chat
         </button>
 
         <div className="sidebar-section">
-          <p className="side-label">YOUR FOOD ASSISTANT</p>
 
-          <div className="side-item active">
-            <Sparkles size={18} /> AI Chat
-          </div>
+          <p className="side-label">
+            YOUR FOOD ASSISTANT
+          </p>
 
-          <div className="side-item">
-            <ShoppingBag size={18} /> My Orders
-          </div>
+          <button
+            type="button"
+            className={`side-item ${activePage === 'chat' ? 'active' : ''}`}
+            onClick={() => openPage('chat')}
+          >
+            <Sparkles size={18} />
+            AI Chat
+          </button>
 
-          <div className="side-item">
-            <Utensils size={18} /> Restaurants
-          </div>
+          <button
+            type="button"
+            className={`side-item ${activePage === 'orders' ? 'active' : ''}`}
+            onClick={() => openPage('orders')}
+          >
+            <ShoppingBag size={18} />
+            My Orders
+          </button>
+
+          <button
+            type="button"
+            className={`side-item ${activePage === 'restaurants' ? 'active' : ''}`}
+            onClick={() => openPage('restaurants')}
+          >
+            <Utensils size={18} />
+            Restaurants
+          </button>
+
         </div>
 
         <div className="profile">
+
           <div className="avatar">
             <User size={19} />
           </div>
+
           <div>
             <strong>Food Lover</strong>
-            <small>{token ? 'Profile active' : 'Set up your profile'}</small>
+            <small>
+              {token ? 'Profile active' : 'Set up your profile'}
+            </small>
           </div>
+
         </div>
+
       </aside>
 
+      {/* Main Content */}
       <main className="main">
 
         <header className="topbar">
+
           <div>
-            <h3>AI Food Assistant</h3>
+            <h3>
+              {activePage === 'chat' && 'AI Food Assistant'}
+              {activePage === 'orders' && 'My Orders'}
+              {activePage === 'restaurants' && 'Restaurants'}
+            </h3>
+
             <p>
               <span className="online-dot"></span>
               {token ? 'Ready to take your order' : 'Create your profile to begin'}
             </p>
           </div>
 
-          <button className="cart-button">
+          <button
+            className="cart-button"
+            onClick={() => openPage('chat')}
+          >
             <ShoppingBag size={19} />
             Cart <span>{cart.items.length}</span>
           </button>
+
         </header>
 
-        <section className="chat-area">
+        {/* AI Chat Page */}
+        {activePage === 'chat' && (
 
-          <div className="welcome">
-            <div className="welcome-icon">🌱</div>
-            <h1>Craving something delicious?</h1>
-            <p>Just tell me what you feel like eating. I'll find it for you!</p>
-          </div>
+          <section className="chat-area">
 
-          {!token && (
-            <div className="profile-form">
+            <div className="welcome">
+              <div className="welcome-icon">🌱</div>
+              <h1>Craving something delicious?</h1>
+              <p>
+                Just tell me what you feel like eating.
+                I'll find it for you!
+              </p>
+            </div>
 
-              <h3>
-                <Settings size={18} /> Food Preferences
-              </h3>
+            {!token && (
 
-              <label>City</label>
-              <select
-                value={profile.city}
-                onChange={e => setProfile({ ...profile, city: e.target.value })}
-              >
-                {['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'].map(city => (
-                  <option key={city} value={city}>{city}</option>
-                ))}
-              </select>
+              <div className="profile-form">
 
-              <label>Diet Preference</label>
-              <select
-                value={profile.diet}
-                onChange={e => setProfile({ ...profile, diet: e.target.value })}
-              >
-                <option value="veg">Vegetarian</option>
-                <option value="jain">Jain</option>
-                <option value="eggetarian">Eggetarian</option>
-                <option value="nonveg">Non-Vegetarian</option>
-              </select>
+                <h3>
+                  <Settings size={18} />
+                  Food Preferences
+                </h3>
 
-              <label>Allergens (comma separated)</label>
-              <input
-                value={profile.allergens}
-                onChange={e => setProfile({ ...profile, allergens: e.target.value })}
-                placeholder="Example: peanuts, milk"
-              />
+                <label>City</label>
 
-              <label>Budget (₹)</label>
-              <input
-                type="number"
-                min="1"
-                value={profile.budget}
-                onChange={e => setProfile({ ...profile, budget: e.target.value })}
-              />
+                <select
+                  value={profile.city}
+                  onChange={e =>
+                    setProfile({ ...profile, city: e.target.value })
+                  }
+                >
+                  {[
+                    'Bengaluru',
+                    'Mumbai',
+                    'Delhi',
+                    'Hyderabad',
+                    'Chennai',
+                    'Pune'
+                  ].map(city => (
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
+                  ))}
+                </select>
+
+                <label>Diet Preference</label>
+
+                <select
+                  value={profile.diet}
+                  onChange={e =>
+                    setProfile({ ...profile, diet: e.target.value })
+                  }
+                >
+                  <option value="veg">Vegetarian</option>
+                  <option value="jain">Jain</option>
+                  <option value="eggetarian">Eggetarian</option>
+                  <option value="nonveg">Non-Vegetarian</option>
+                </select>
+
+                <label>Allergens (comma separated)</label>
+
+                <input
+                  value={profile.allergens}
+                  onChange={e =>
+                    setProfile({ ...profile, allergens: e.target.value })
+                  }
+                  placeholder="Example: peanuts, milk"
+                />
+
+                <label>Budget (₹)</label>
+
+                <input
+                  type="number"
+                  min="1"
+                  value={profile.budget}
+                  onChange={e =>
+                    setProfile({ ...profile, budget: e.target.value })
+                  }
+                />
+
+                <button
+                  className="create-profile"
+                  onClick={createProfile}
+                  disabled={profileLoading}
+                >
+                  {profileLoading ? 'Creating profile...' : 'Start Ordering'}
+                </button>
+
+              </div>
+            )}
+
+            <div className="messages">
+
+              {messages.map((msg, index) => (
+                <div
+                  key={index}
+                  className={`message ${msg.role}`}
+                >
+                  {msg.role === 'assistant' && (
+                    <span className="bot-avatar">🌿</span>
+                  )}
+
+                  <div className="message-content">
+                    {msg.text}
+                  </div>
+                </div>
+              ))}
+
+              {loading && (
+                <div className="message assistant">
+                  <span className="bot-avatar">🌿</span>
+
+                  <div className="message-content">
+                    Twiggy Genie is thinking...
+                  </div>
+                </div>
+              )}
+
+            </div>
+
+            <div className="suggestions">
 
               <button
-                className="create-profile"
-                onClick={createProfile}
-                disabled={profileLoading}
+                onClick={() =>
+                  setMessage('Find vegetarian food in Hyderabad')
+                }
               >
-                {profileLoading ? 'Creating profile...' : 'Start Ordering'}
+                <Leaf size={15} />
+                Vegetarian food
+              </button>
+
+              <button
+                onClick={() => setMessage('Find food under ₹300')}
+              >
+                Under ₹300
+              </button>
+
+              <button
+                onClick={() => setMessage('Find restaurants open now')}
+              >
+                <Clock size={15} />
+                Open restaurants
               </button>
 
             </div>
-          )}
 
-          <div className="messages">
-            {messages.map((msg, index) => (
-              <div key={index} className={`message ${msg.role}`}>
-                {msg.role === 'assistant' && (
-                  <span className="bot-avatar">🌿</span>
-                )}
-                <div className="message-content">{msg.text}</div>
-              </div>
-            ))}
+            <div className="input-area">
 
-            {loading && (
-              <div className="message assistant">
-                <span className="bot-avatar">🌿</span>
-                <div className="message-content">
-                  Twiggy Genie is thinking...
-                </div>
+              <input
+                value={message}
+                onChange={e => setMessage(e.target.value)}
+                onKeyDown={e =>
+                  e.key === 'Enter' && sendMessage()
+                }
+                placeholder="Ask Twiggy Genie what you'd like to eat..."
+                disabled={!token || loading}
+              />
+
+              <button
+                onClick={sendMessage}
+                disabled={!token || loading || !message.trim()}
+              >
+                <Send size={19} />
+              </button>
+
+            </div>
+
+            <p className="footer-note">
+              Twiggy Genie can make mistakes.
+              Review your order before confirming.
+            </p>
+
+          </section>
+
+        )}
+
+        {/* My Orders Page */}
+        {activePage === 'orders' && (
+
+          <section className="chat-area">
+
+            <div className="welcome">
+              <div className="welcome-icon">
+                <Package size={35} />
               </div>
+
+              <h1>My Orders</h1>
+
+              <p>
+                View your successfully placed orders here.
+              </p>
+            </div>
+
+            {orders.length === 0 ? (
+
+              <div className="empty-cart">
+                <ShoppingBag size={35} />
+                <h4>No orders found</h4>
+                <p>
+                  Orders placed during this page session
+                  will appear here.
+                </p>
+
+                <button
+                  onClick={() => openPage('chat')}
+                >
+                  Start Ordering
+                </button>
+              </div>
+
+            ) : (
+
+              <div className="orders-list">
+
+                {orders.map(order => (
+
+                  <div
+                    className="order-preview"
+                    key={order.order_id}
+                  >
+
+                    <h3>
+                      Order #{order.order_id}
+                    </h3>
+
+                    <p>
+                      Restaurant: <strong>{order.restaurant}</strong>
+                    </p>
+
+                    {order.items.map((item, index) => (
+                      <p key={item.dish_id || index}>
+                        {item.name} × {item.quantity}
+                      </p>
+                    ))}
+
+                    <p>
+                      Total: <strong>
+                        ₹{Number(order.total).toFixed(2)}
+                      </strong>
+                    </p>
+
+                    <p>
+                      Status: <strong>{order.status}</strong>
+                    </p>
+
+                    <span className="order-status">
+                      {order.status}
+                    </span>
+
+                  </div>
+
+                ))}
+
+              </div>
+
             )}
-          </div>
 
-          <div className="suggestions">
-            <button onClick={() => setMessage('Find vegetarian food in Hyderabad')}>
-              <Leaf size={15} /> Vegetarian food
-            </button>
+          </section>
 
-            <button onClick={() => setMessage('Find food under ₹300')}>
-              Under ₹300
-            </button>
+        )}
 
-            <button onClick={() => setMessage('Find restaurants open now')}>
-              <Clock size={15} /> Open restaurants
-            </button>
-          </div>
+        {/* Restaurants Page */}
+        {activePage === 'restaurants' && (
 
-          <div className="input-area">
-            <input
-              value={message}
-              onChange={e => setMessage(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && sendMessage()}
-              placeholder="Ask Twiggy Genie what you'd like to eat..."
-              disabled={!token || loading}
-            />
+          <section className="chat-area">
 
-            <button
-              onClick={sendMessage}
-              disabled={!token || loading || !message.trim()}
-            >
-              <Send size={19} />
-            </button>
-          </div>
+            <div className="welcome">
+              <div className="welcome-icon">
+                <Utensils size={35} />
+              </div>
 
-          <p className="footer-note">
-            Twiggy Genie can make mistakes. Review your order before confirming.
-          </p>
+              <h1>Discover Restaurants</h1>
 
-        </section>
+              <p>
+                Ask Twiggy Genie to find restaurants
+                based on your city and food preferences.
+              </p>
+
+              <button
+                onClick={() => {
+                  setActivePage('chat')
+                  setMessage('Find restaurants in Hyderabad')
+                }}
+              >
+                Explore Restaurants
+              </button>
+
+            </div>
+
+          </section>
+
+        )}
+
       </main>
 
+      {/* Cart Panel */}
       <aside className="cart-panel">
 
         <h3>
-          <ShoppingBag size={19} /> Your Cart
+          <ShoppingBag size={19} />
+          Your Cart
         </h3>
 
         {cart.items.length === 0 ? (
+
           <div className="empty-cart">
             <div>🛍️</div>
             <h4>Your cart is empty</h4>
-            <p>Delicious food will appear here when you add items.</p>
+            <p>
+              Delicious food will appear here when you add items.
+            </p>
           </div>
+
         ) : (
+
           <div className="cart-items">
+
             {cart.items.map((item, index) => (
-              <div className="cart-item" key={item.dish_id || index}>
+
+              <div
+                className="cart-item"
+                key={item.dish_id || index}
+              >
+
                 <div>
                   <strong>{item.name}</strong>
                   <p>Quantity: {item.quantity}</p>
@@ -403,15 +674,22 @@ function App() {
                 <strong>
                   ₹{Number(item.subtotal ?? 0).toFixed(2)}
                 </strong>
+
               </div>
+
             ))}
+
           </div>
+
         )}
 
         <div className="cart-bottom">
+
           <div>
             <span>Subtotal</span>
-            <strong>₹{Number(cart.total).toFixed(2)}</strong>
+            <strong>
+              ₹{Number(cart.total).toFixed(2)}
+            </strong>
           </div>
 
           <p>Budget: ₹{cart.budget}</p>
@@ -424,17 +702,30 @@ function App() {
           </button>
 
           {preview && (
+
             <div className="order-preview">
+
               <h4>Review Your Order</h4>
-              <p>Restaurant: {preview.restaurant}</p>
-              <p>Total: ₹{Number(preview.total).toFixed(2)}</p>
-              <p>Confirmation expires in {preview.expires_in_minutes} minutes.</p>
+
+              <p>
+                Restaurant: {preview.restaurant}
+              </p>
+
+              <p>
+                Total: ₹{Number(preview.total).toFixed(2)}
+              </p>
+
+              <p>
+                Confirmation expires in {preview.expires_in_minutes} minutes.
+              </p>
 
               <button
                 onClick={handlePlaceOrder}
                 disabled={orderLoading}
               >
-                {orderLoading ? 'Placing order...' : 'Confirm & Place Order'}
+                {orderLoading
+                  ? 'Placing order...'
+                  : 'Confirm & Place Order'}
               </button>
 
               <button
@@ -443,11 +734,15 @@ function App() {
               >
                 Cancel Preview
               </button>
+
             </div>
+
           )}
+
         </div>
 
       </aside>
+
     </div>
   )
 }
