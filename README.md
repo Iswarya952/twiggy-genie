@@ -163,6 +163,12 @@ twiggy-genie/
 
 Google Gemini is used for natural-language understanding and tool selection. MCP connects the AI agent to the food commerce operations.
 
+For detailed information about AI-assisted development,
+see [AI_USAGE.md](./AI_USAGE.md).
+
+### Test Login
+No separate username/password login is required.
+Users create a food preference profile to start ordering.
 ## License
 
 MIT
